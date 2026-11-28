@@ -61,6 +61,9 @@ theme_overrides = """
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
 [data-testid="stSidebar"] label, [data-testid="stSidebar"] [role="radiogroup"] { color: var(--ink) !important; }
+[data-testid="stSidebar"] [data-testid="stAlert"] { background: #e0eee2 !important; border: 1px solid #bfd4c2 !important; }
+[data-testid="stSidebar"] [data-testid="stAlert"] * { color: #174b31 !important; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--green-700) !important; }
 [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stAppViewContainer"] [data-testid="stText"],
 [data-testid="stAppViewContainer"] label,
@@ -81,6 +84,17 @@ h1, h2, h3, h4, [data-testid="stSubheader"] { color: var(--ink) !important; }
 .app-footer { color: var(--muted) !important; border-color: var(--line) !important; }
 [data-testid="stFileUploader"] section { background: var(--surface) !important; border-color: #8aa994 !important; }
 [data-testid="stFileUploader"] section * { color: var(--ink) !important; }
+[data-testid="stFileUploader"] button { background: var(--green-100) !important; color: var(--green-900) !important; border: 1px solid #9bb9a3 !important; }
+[data-testid="stFileUploader"] button:hover { background: #dcebe0 !important; border-color: var(--green-700) !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stSelectbox"] [role="combobox"] { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+[data-testid="stSelectbox"] [role="combobox"] *,
+[data-testid="stSelectbox"] [data-baseweb="select"] svg { color: var(--ink) !important; fill: var(--ink) !important; }
+[data-baseweb="popover"], [data-baseweb="menu"], [role="listbox"] { background: var(--surface) !important; border-color: var(--line) !important; }
+[role="option"], [role="option"] * { color: var(--ink) !important; }
+[role="option"][aria-selected="true"] { background: var(--green-100) !important; }
+[data-testid="stButton"] button { background: var(--surface) !important; color: var(--green-900) !important; border: 1px solid var(--line) !important; }
+[data-testid="stButton"] button[kind="primary"] { background: var(--green-800) !important; color: #ffffff !important; border-color: var(--green-800) !important; }
 [data-baseweb="input"] > div, [data-baseweb="select"] > div,
 [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
 [data-testid="stTextArea"] textarea { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
@@ -103,6 +117,9 @@ h1, h2, h3, h4, [data-testid="stSubheader"] { color: var(--ink) !important; }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
 [data-testid="stSidebar"] label, [data-testid="stSidebar"] [role="radiogroup"] { color: var(--ink) !important; }
+[data-testid="stSidebar"] [data-testid="stAlert"] { background: #20372a !important; border: 1px solid #3c6348 !important; }
+[data-testid="stSidebar"] [data-testid="stAlert"] * { color: #c7ead2 !important; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--green-700) !important; }
 [data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stAppViewContainer"] [data-testid="stText"],
 [data-testid="stAppViewContainer"] label,
@@ -123,6 +140,17 @@ h1, h2, h3, h4, [data-testid="stSubheader"] { color: var(--ink) !important; }
 .app-footer { color: var(--muted) !important; border-color: var(--line) !important; }
 [data-testid="stFileUploader"] section { background: var(--surface) !important; border-color: #668873 !important; }
 [data-testid="stFileUploader"] section * { color: var(--ink) !important; }
+[data-testid="stFileUploader"] button { background: #20372a !important; color: #e8efe9 !important; border: 1px solid #668873 !important; }
+[data-testid="stFileUploader"] button:hover { background: #2b4935 !important; border-color: #88c8a4 !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stSelectbox"] [role="combobox"] { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+[data-testid="stSelectbox"] [role="combobox"] *,
+[data-testid="stSelectbox"] [data-baseweb="select"] svg { color: var(--ink) !important; fill: var(--ink) !important; }
+[data-baseweb="popover"], [data-baseweb="menu"], [role="listbox"] { background: var(--surface) !important; border-color: var(--line) !important; }
+[role="option"], [role="option"] * { color: var(--ink) !important; }
+[role="option"][aria-selected="true"] { background: #20372a !important; }
+[data-testid="stButton"] button { background: var(--surface) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
+[data-testid="stButton"] button[kind="primary"] { background: #28714e !important; color: #ffffff !important; border-color: #28714e !important; }
 [data-baseweb="input"] > div, [data-baseweb="select"] > div,
 [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
 [data-testid="stTextArea"] textarea { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
