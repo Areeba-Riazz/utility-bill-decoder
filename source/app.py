@@ -1,5 +1,5 @@
 """
-app.py — Interactive Streamlit Dashboard: 'Bill Decoder: Light Up Your Bill' (§11).
+app.py — Interactive Streamlit Dashboard for Utility Bill Decoder.
 
 Tabs:
 1. 🔍 Decode — Upload / sample bill, preview, live stage marks, KPI cards, charges/taxes tables, raw JSON.
@@ -32,11 +32,53 @@ from billdecoder.schemas import Level1, QAAnswerItem
 
 # Page configuration
 st.set_page_config(
-    page_title="Bill Decoder · Light Up Your Bill",
-    page_icon="⚡",
+    page_title="Bill Decoder · Pakistan",
+    page_icon="🇵🇰",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+appearance_mode = st.sidebar.radio(
+    "Appearance",
+    ["Light", "Dark"],
+    horizontal=True,
+    key="appearance_mode",
+    help="Choose the color theme for the dashboard.",
+)
+
+dark_theme_overrides = """
+:root {
+    --green-950: #071a13;
+    --green-900: #10261b;
+    --green-800: #28714e;
+    --green-700: #3b9167;
+    --green-100: #20372a;
+    --gold: #e0b84f;
+    --ink: #e7eee9;
+    --muted: #a0b0a5;
+    --paper: #101914;
+    --surface: #18231c;
+    --line: #304137;
+}
+[data-testid="stHeader"] { background: rgba(16,25,20,.9); }
+[data-testid="stSidebar"] { background: #141f18; border-color: var(--line); }
+[data-testid="stSidebar"] p, [data-testid="stSidebar"] label { color: var(--ink); }
+[data-testid="stTabs"] [role="tab"] { color: var(--muted); }
+.metric-card, .soft-card, [data-testid="stMetric"],
+[data-testid="stVerticalBlockBorderWrapper"] { background: var(--surface); border-color: var(--line); }
+.soft-card strong { color: #9bd5b3 !important; }
+[data-testid="stFileUploader"] section { background: var(--surface); border-color: #547661; }
+[data-testid="stFileUploader"] section:hover { background: #1d2b22; }
+[data-baseweb="input"] > div, [data-baseweb="select"] > div,
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea { background: var(--surface); color: var(--ink); border-color: var(--line); }
+[data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] { color: var(--ink); }
+[data-testid="stCaptionContainer"] { color: var(--muted); }
+[data-testid="stExpander"] { background: var(--surface); border-color: var(--line); }
+[data-testid="stAlert"] { color: var(--ink); }
+""" if appearance_mode == "Dark" else """
+:root { --surface: #ffffff; }
+"""
 
 # Custom Styling (Pakistan-inspired emerald, ivory, and warm gold)
 st.markdown("""
@@ -53,6 +95,7 @@ st.markdown("""
         --ink: #1c2b24;
         --muted: #64736a;
         --paper: #f5f7f2;
+        --surface: #ffffff;
         --line: #e1e8df;
     }
 
@@ -78,8 +121,9 @@ st.markdown("""
         box-shadow: 0 18px 44px rgba(8,47,36,.14);
     }
     .hero:after {
-        content: '⚡'; position: absolute; right: 7%; top: 50%; transform: translateY(-50%);
-        color: rgba(255,255,255,.09); font-size: 9rem; line-height: 1;
+        content: ''; position: absolute; right: 7%; top: 50%; transform: translateY(-50%);
+        width: 190px; height: 190px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%;
+        background: radial-gradient(circle, rgba(215,168,62,.1), transparent 68%);
     }
     .hero-eyebrow { color: #e3c36f; font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
     .hero h1 { color: #fff !important; font-size: clamp(2rem, 4vw, 3.05rem); line-height: 1.12; margin: .55rem 0 .65rem; }
@@ -87,7 +131,7 @@ st.markdown("""
     .hero-note { display: inline-flex; gap: .45rem; align-items: center; margin-top: 1.2rem; color: #f5e8bd; font-size: .82rem; font-weight: 600; }
 
     .metric-card {
-        background: #fff;
+        background: var(--surface);
         border: 1px solid var(--line);
         border-top: 3px solid var(--gold);
         border-radius: 16px;
@@ -128,24 +172,25 @@ st.markdown("""
     [data-testid="stTabs"] [role="tablist"] { gap: .45rem; border-bottom: 1px solid var(--line); }
     [data-testid="stTabs"] button[role="tab"] { color: var(--muted); font-weight: 700; padding: .75rem 1rem; }
     [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--green-800); border-bottom-color: var(--green-700); }
-    [data-testid="stFileUploader"] section { background: #fff; border: 1px dashed #9ab6a2; border-radius: 16px; }
+    [data-testid="stFileUploader"] section { background: var(--surface); border: 1px dashed #9ab6a2; border-radius: 16px; }
     [data-testid="stFileUploader"] section:hover { border-color: var(--green-700); background: #fbfdf9; }
     .stButton > button { border-radius: 11px; font-weight: 700; transition: transform .15s ease, box-shadow .15s ease; }
     .stButton > button[kind="primary"] { background: var(--green-800); border-color: var(--green-800); }
     .stButton > button[kind="primary"]:hover { background: var(--green-900); border-color: var(--green-900); box-shadow: 0 5px 14px rgba(11,61,46,.2); transform: translateY(-1px); }
-    [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; border-color: var(--line); background: rgba(255,255,255,.7); }
+    [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; border-color: var(--line); background: var(--surface); }
     [data-testid="stExpander"] { border-color: var(--line); border-radius: 12px; }
-    [data-testid="stMetric"] { background: #fff; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; }
+    [data-testid="stMetric"] { background: var(--surface); padding: 1rem; border: 1px solid var(--line); border-radius: 14px; }
     .section-kicker { color: var(--green-700); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; margin-bottom: -.3rem; }
-    .soft-card { background: #fff; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 5px 18px rgba(23,54,39,.04); }
+    .soft-card { background: var(--surface); padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 5px 18px rgba(23,54,39,.04); }
     @media (max-width: 700px) {
         [data-testid="stMainBlockContainer"] { padding: 1rem .9rem; }
         .hero { padding: 1.5rem; border-radius: 18px; }
-        .hero:after { right: 4%; font-size: 5rem; }
+        .hero:after { right: 2%; width: 105px; height: 105px; }
         .hero-copy { max-width: 85%; font-size: .92rem; }
     }
 </style>
 """, unsafe_allow_html=True)
+st.markdown(f"<style>{dark_theme_overrides}</style>", unsafe_allow_html=True)
 
 
 def init_session():
@@ -172,7 +217,7 @@ st.markdown("""
 # Sidebar
 with st.sidebar:
     st.markdown('<div class="event-badge">🇵🇰 &nbsp; POWER, MADE CLEAR</div>', unsafe_allow_html=True)
-    st.markdown("### ⚡ Bill Decoder")
+    st.markdown("### Bill Decoder")
     st.caption("Understand the details behind your electricity bill.")
     st.divider()
 
@@ -230,7 +275,7 @@ with tab_decode:
 
         if active_image_bytes:
             st.image(active_image_bytes, caption=f"Selected: {active_bill_name}", use_container_width=True)
-            decode_btn = st.button("⚡ Decode Bill", type="primary", use_container_width=True)
+            decode_btn = st.button("Decode Bill", type="primary", use_container_width=True)
             if decode_btn:
                 with st.spinner("Preprocessing & analyzing bill..."):
                     try:
@@ -312,7 +357,7 @@ with tab_decode:
             # Charges & Taxes breakdown
             c_col, t_col = st.columns(2)
             with c_col:
-                st.markdown("#### ⚡ Electricity Charges")
+                st.markdown("#### Electricity Charges")
                 if l1.charges:
                     for ch in l1.charges:
                         st.markdown(f"- **{ch.type}**: PKR {ch.amount:,.2f}")
