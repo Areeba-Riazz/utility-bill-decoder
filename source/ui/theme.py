@@ -67,9 +67,12 @@ def get_theme_css() -> str:
     [data-testid="stHeaderActionElements"], [data-testid="stDecoration"] { display: none !important; }
     [data-testid="stMainMenu"], [data-testid="stMainMenuButton"] { display: none !important; }
 
-    [data-testid="stTabs"] [role="tablist"] { gap: .45rem; border-bottom: 1px solid var(--line); overflow-x: auto; flex-wrap: nowrap; }
-    [data-testid="stTabs"] button[role="tab"] { color: var(--muted) !important; font-size: .92rem; font-weight: 600; white-space: nowrap; }
-    [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--brand-800) !important; border-bottom-color: var(--brand-700); }
+    [data-testid="stTabs"] [role="tablist"] { display:flex !important; align-items:center !important; gap:.55rem !important; padding:.5rem !important; margin:.4rem 0 1.15rem !important; overflow-x:auto !important; flex-wrap:nowrap !important; border:1px solid var(--line) !important; border-radius:16px !important; background:var(--surface-raised) !important; box-shadow:var(--shadow) !important; }
+    [data-testid="stTabs"] [data-testid="stTab"] { display:flex !important; flex:0 0 auto !important; align-items:center !important; justify-content:center !important; min-height:2.75rem !important; padding:.65rem 1rem !important; border:1px solid var(--line) !important; border-radius:11px !important; background:var(--surface) !important; color:var(--muted) !important; font-size:.92rem !important; font-weight:700 !important; white-space:nowrap !important; box-shadow:0 1px 2px rgba(0,0,0,.035) !important; transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease !important; }
+    [data-testid="stTabs"] [data-testid="stTab"] p { color:inherit !important; font-size:inherit !important; font-weight:inherit !important; }
+    [data-testid="stTabs"] [data-testid="stTab"]:hover { border-color:var(--brand-700) !important; color:var(--brand-900) !important; background:var(--brand-soft) !important; }
+    [data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] { color:var(--brand-900) !important; background:var(--brand-soft) !important; border-color:var(--brand-700) !important; box-shadow:inset 0 0 0 1px var(--brand-700),0 3px 9px rgba(8,47,36,.1) !important; }
+    [data-testid="stTabs"] .react-aria-SelectionIndicator { display:none !important; }
 
     [data-testid="stFileUploader"] section { background: var(--surface) !important; border: 1px dashed var(--brand-700) !important; border-radius: 16px; }
     [data-testid="stFileUploader"] section * { color: var(--ink) !important; }
@@ -210,7 +213,8 @@ def get_theme_css() -> str:
         .welcome-panel h1 { max-width:13ch; }
         .metric-grid { grid-template-columns:1fr; }
         .metric-value { font-size:1.2rem; }
-        [data-testid="stTabs"] button[role="tab"] { padding:.55rem .65rem; font-size:.83rem; }
+        [data-testid="stTabs"] [role="tablist"] { gap:.35rem !important; padding:.35rem !important; }
+        [data-testid="stTabs"] [data-testid="stTab"] { min-height:2.55rem !important; padding:.55rem .75rem !important; font-size:.83rem !important; }
     }
     </style>
     """
