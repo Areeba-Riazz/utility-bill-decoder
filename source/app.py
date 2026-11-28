@@ -46,38 +46,90 @@ appearance_mode = st.sidebar.radio(
     help="Choose the color theme for the dashboard.",
 )
 
-dark_theme_overrides = """
+theme_overrides = """
 :root {
-    --green-950: #071a13;
-    --green-900: #10261b;
-    --green-800: #28714e;
-    --green-700: #3b9167;
-    --green-100: #20372a;
-    --gold: #e0b84f;
-    --ink: #e7eee9;
-    --muted: #a0b0a5;
-    --paper: #101914;
-    --surface: #18231c;
-    --line: #304137;
+    color-scheme: light;
+    --green-950: #082f24; --green-900: #0b3d2e; --green-800: #14543e;
+    --green-700: #1c6b4c; --green-100: #e8f2eb; --gold: #d7a83e;
+    --ink: #1c2b24; --muted: #56665c; --paper: #f5f7f2;
+    --surface: #ffffff; --line: #d5dfd5;
 }
-[data-testid="stHeader"] { background: rgba(16,25,20,.9); }
-[data-testid="stSidebar"] { background: #141f18; border-color: var(--line); }
-[data-testid="stSidebar"] p, [data-testid="stSidebar"] label { color: var(--ink); }
-[data-testid="stTabs"] [role="tab"] { color: var(--muted); }
-.metric-card, .soft-card, [data-testid="stMetric"],
-[data-testid="stVerticalBlockBorderWrapper"] { background: var(--surface); border-color: var(--line); }
-.soft-card strong { color: #9bd5b3 !important; }
-[data-testid="stFileUploader"] section { background: var(--surface); border-color: #547661; }
-[data-testid="stFileUploader"] section:hover { background: #1d2b22; }
+.stApp, [data-testid="stAppViewContainer"] { background: var(--paper) !important; color: var(--ink) !important; }
+[data-testid="stHeader"] { background: rgba(245,247,242,.96) !important; }
+[data-testid="stSidebar"] { background: #eaf1e9 !important; border-right: 1px solid var(--line) !important; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] [role="radiogroup"] { color: var(--ink) !important; }
+[data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stAppViewContainer"] [data-testid="stText"],
+[data-testid="stAppViewContainer"] label,
+[data-testid="stAppViewContainer"] [data-testid="stCaptionContainer"] { color: var(--ink) !important; }
+[data-testid="stCaptionContainer"] { color: var(--muted) !important; }
+h1, h2, h3, h4, [data-testid="stSubheader"] { color: var(--ink) !important; }
+.hero h1 { color: #ffffff !important; }
+.hero-copy { color: #e4eee8 !important; }
+.hero-eyebrow { color: #f0cf75 !important; }
+.hero-note { color: #fff0c4 !important; }
+[data-testid="stTabs"] button[role="tab"] { color: #526258 !important; }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--green-800) !important; }
+.metric-card, .soft-card, [data-testid="stMetric"], [data-testid="stExpander"],
+[data-testid="stVerticalBlockBorderWrapper"] { background: var(--surface) !important; border-color: var(--line) !important; }
+.metric-value { color: var(--green-900) !important; }
+.metric-label, .section-kicker { color: var(--muted) !important; }
+.soft-card strong { color: var(--green-900) !important; }
+.app-footer { color: var(--muted) !important; border-color: var(--line) !important; }
+[data-testid="stFileUploader"] section { background: var(--surface) !important; border-color: #8aa994 !important; }
+[data-testid="stFileUploader"] section * { color: var(--ink) !important; }
 [data-baseweb="input"] > div, [data-baseweb="select"] > div,
 [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
-[data-testid="stTextArea"] textarea { background: var(--surface); color: var(--ink); border-color: var(--line); }
-[data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] { color: var(--ink); }
-[data-testid="stCaptionContainer"] { color: var(--muted); }
-[data-testid="stExpander"] { background: var(--surface); border-color: var(--line); }
-[data-testid="stAlert"] { color: var(--ink); }
-""" if appearance_mode == "Dark" else """
-:root { --surface: #ffffff; }
+[data-testid="stTextArea"] textarea { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+[data-testid="stTextInput"] input::placeholder, [data-testid="stTextArea"] textarea::placeholder { color: #68786d !important; }
+[data-testid="stAlert"] { color: var(--ink) !important; }
+[data-testid="stAlert"] p { color: inherit !important; }
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"] { color: inherit !important; }
+""" if appearance_mode == "Light" else """
+:root {
+    color-scheme: dark;
+    --green-950: #071a13; --green-900: #d8eee0; --green-800: #a9dec0;
+    --green-700: #88c8a4; --green-100: #20372a; --gold: #e0b84f;
+    --ink: #e8efe9; --muted: #b0bdb4; --paper: #101914;
+    --surface: #18231c; --line: #36483d;
+}
+.stApp, [data-testid="stAppViewContainer"] { background: var(--paper) !important; color: var(--ink) !important; }
+[data-testid="stHeader"] { background: rgba(16,25,20,.96) !important; }
+[data-testid="stSidebar"] { background: #141f18 !important; border-right: 1px solid var(--line) !important; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] [role="radiogroup"] { color: var(--ink) !important; }
+[data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stAppViewContainer"] [data-testid="stText"],
+[data-testid="stAppViewContainer"] label,
+[data-testid="stAppViewContainer"] [data-testid="stCaptionContainer"] { color: var(--ink) !important; }
+[data-testid="stCaptionContainer"] { color: var(--muted) !important; }
+h1, h2, h3, h4, [data-testid="stSubheader"] { color: var(--ink) !important; }
+.hero h1 { color: #ffffff !important; }
+.hero-copy { color: #e4eee8 !important; }
+.hero-eyebrow { color: #f0cf75 !important; }
+.hero-note { color: #fff0c4 !important; }
+[data-testid="stTabs"] button[role="tab"] { color: #bdc9c0 !important; }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: #f0c65b !important; }
+.metric-card, .soft-card, [data-testid="stMetric"], [data-testid="stExpander"],
+[data-testid="stVerticalBlockBorderWrapper"] { background: var(--surface) !important; border-color: var(--line) !important; }
+.metric-value { color: #b8e3c7 !important; }
+.metric-label, .section-kicker { color: var(--muted) !important; }
+.soft-card strong { color: #b8e3c7 !important; }
+.app-footer { color: var(--muted) !important; border-color: var(--line) !important; }
+[data-testid="stFileUploader"] section { background: var(--surface) !important; border-color: #668873 !important; }
+[data-testid="stFileUploader"] section * { color: var(--ink) !important; }
+[data-baseweb="input"] > div, [data-baseweb="select"] > div,
+[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+[data-testid="stTextInput"] input::placeholder, [data-testid="stTextArea"] textarea::placeholder { color: #b0bdb4 !important; }
+[data-testid="stAlert"] { color: var(--ink) !important; }
+[data-testid="stAlert"] p { color: inherit !important; }
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"] { color: inherit !important; }
 """
 
 # Custom Styling (Pakistan-inspired emerald, ivory, and warm gold)
@@ -190,7 +242,7 @@ st.markdown("""
     }
 </style>
 """, unsafe_allow_html=True)
-st.markdown(f"<style>{dark_theme_overrides}</style>", unsafe_allow_html=True)
+st.markdown(f"<style>{theme_overrides}</style>", unsafe_allow_html=True)
 
 
 def init_session():
@@ -482,7 +534,7 @@ with tab_about:
 
 # Subtle Event Footer
 st.markdown("""
-<div style="text-align: center; margin-top: 50px; padding: 20px 0; border-top: 1px solid rgba(255,255,255,0.08); color: #64748B; font-size: 13px;">
+<div class="app-footer" style="text-align: center; margin-top: 50px; padding: 20px 0; border-top: 1px solid; font-size: 13px;">
     <strong>Utility Bill Decoder</strong> &nbsp;•&nbsp; Clear, grounded electricity bill insights
 </div>
 """, unsafe_allow_html=True)
