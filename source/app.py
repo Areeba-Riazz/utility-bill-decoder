@@ -38,77 +38,111 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Custom Styling (Ink-navy, surface cards, electric amber, teal accents)
+# Custom Styling (Pakistan-inspired emerald, ivory, and warm gold)
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-    
-    html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif;
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+    :root {
+        --green-950: #082f24;
+        --green-900: #0b3d2e;
+        --green-800: #14543e;
+        --green-700: #1c6b4c;
+        --green-100: #e8f2eb;
+        --gold: #d7a83e;
+        --ink: #1c2b24;
+        --muted: #64736a;
+        --paper: #f5f7f2;
+        --line: #e1e8df;
     }
-    
-    code, pre {
-        font-family: 'JetBrains Mono', monospace !important;
+
+    html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif !important; color: var(--ink); letter-spacing: -0.035em; }
+    code, pre { font-family: ui-monospace, 'Cascadia Code', monospace !important; }
+    .stApp { background: var(--paper); color: var(--ink); }
+    [data-testid="stHeader"] { background: rgba(245, 247, 242, 0.88); }
+    [data-testid="stMainBlockContainer"] { max-width: 1440px; padding-top: 2rem; padding-bottom: 1.5rem; }
+    [data-testid="stSidebar"] { background: #edf3ed; border-right: 1px solid var(--line); }
+    [data-testid="stSidebar"] h3 { color: var(--green-900); }
+
+    .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 2.25rem 2.5rem;
+        margin: 0 0 1.8rem;
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 24px;
+        color: #fff;
+        background: radial-gradient(circle at 88% 18%, rgba(215,168,62,.23), transparent 25%),
+                    linear-gradient(120deg, #082f24 0%, #0d4935 62%, #176145 100%);
+        box-shadow: 0 18px 44px rgba(8,47,36,.14);
     }
-    
-    .stApp {
-        background-color: #0B1220;
-        color: #E6EAF2;
+    .hero:after {
+        content: '⚡'; position: absolute; right: 7%; top: 50%; transform: translateY(-50%);
+        color: rgba(255,255,255,.09); font-size: 9rem; line-height: 1;
     }
-    
+    .hero-eyebrow { color: #e3c36f; font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .hero h1 { color: #fff !important; font-size: clamp(2rem, 4vw, 3.05rem); line-height: 1.12; margin: .55rem 0 .65rem; }
+    .hero-copy { max-width: 720px; color: #d5e5dc; font-size: 1.03rem; line-height: 1.65; margin: 0; }
+    .hero-note { display: inline-flex; gap: .45rem; align-items: center; margin-top: 1.2rem; color: #f5e8bd; font-size: .82rem; font-weight: 600; }
+
     .metric-card {
-        background-color: #121A2C;
-        border: 1px solid rgba(255, 183, 3, 0.2);
-        border-radius: 12px;
-        padding: 16px;
-        text-align: center;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        margin-bottom: 12px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--gold);
+        border-radius: 16px;
+        padding: 1.1rem .85rem;
+        text-align: left;
+        box-shadow: 0 5px 18px rgba(23,54,39,.045);
+        margin: .25rem 0 .8rem;
+        min-height: 105px;
+        transition: transform .18s ease, box-shadow .18s ease;
     }
     .metric-card:hover {
-        border-color: #FFB703;
-        box-shadow: 0 4px 16px rgba(255, 183, 3, 0.15);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(23,54,39,.09);
     }
     .metric-value {
-        font-size: 24px;
+        font-size: clamp(1.05rem, 1.5vw, 1.5rem);
         font-weight: 700;
-        color: #FFB703;
-        font-family: 'JetBrains Mono', monospace;
+        color: var(--green-900);
+        font-family: 'Manrope', sans-serif;
+        overflow-wrap: anywhere;
     }
     .metric-label {
-        font-size: 13px;
-        color: #94A3B8;
-        margin-top: 4px;
+        font-size: .7rem;
+        color: var(--muted);
+        margin-top: .45rem;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: .09em;
+        font-weight: 700;
     }
-    
-    .chip {
-        display: inline-block;
-        padding: 3px 8px;
-        font-size: 11px;
-        font-weight: 600;
-        border-radius: 6px;
-        margin-right: 6px;
-        text-transform: uppercase;
-    }
-    .chip-energy { background-color: #1E3A8A; color: #93C5FD; }
-    .chip-tax { background-color: #4C1D95; color: #DDD6FE; }
-    .chip-fpa { background-color: #78350F; color: #FDE68A; }
-    .chip-fixed { background-color: #064E3B; color: #A7F3D0; }
-    .chip-other { background-color: #374151; color: #D1D5DB; }
-    
+
     .event-badge {
-        display: inline-block;
-        background: rgba(46, 196, 182, 0.15);
-        color: #2EC4B6;
-        border: 1px solid rgba(46, 196, 182, 0.4);
-        padding: 4px 12px;
-        border-radius: 16px;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        margin-bottom: 10px;
+        display: inline-flex; align-items: center; gap: .4rem;
+        background: var(--green-100); color: var(--green-800);
+        border: 1px solid #d5e5d8; padding: .38rem .72rem;
+        border-radius: 999px; font-size: .72rem; font-weight: 700;
+        letter-spacing: .04em; margin-bottom: .65rem;
+    }
+    [data-testid="stTabs"] [role="tablist"] { gap: .45rem; border-bottom: 1px solid var(--line); }
+    [data-testid="stTabs"] button[role="tab"] { color: var(--muted); font-weight: 700; padding: .75rem 1rem; }
+    [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--green-800); border-bottom-color: var(--green-700); }
+    [data-testid="stFileUploader"] section { background: #fff; border: 1px dashed #9ab6a2; border-radius: 16px; }
+    [data-testid="stFileUploader"] section:hover { border-color: var(--green-700); background: #fbfdf9; }
+    .stButton > button { border-radius: 11px; font-weight: 700; transition: transform .15s ease, box-shadow .15s ease; }
+    .stButton > button[kind="primary"] { background: var(--green-800); border-color: var(--green-800); }
+    .stButton > button[kind="primary"]:hover { background: var(--green-900); border-color: var(--green-900); box-shadow: 0 5px 14px rgba(11,61,46,.2); transform: translateY(-1px); }
+    [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; border-color: var(--line); background: rgba(255,255,255,.7); }
+    [data-testid="stExpander"] { border-color: var(--line); border-radius: 12px; }
+    [data-testid="stMetric"] { background: #fff; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; }
+    .section-kicker { color: var(--green-700); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; margin-bottom: -.3rem; }
+    .soft-card { background: #fff; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 5px 18px rgba(23,54,39,.04); }
+    @media (max-width: 700px) {
+        [data-testid="stMainBlockContainer"] { padding: 1rem .9rem; }
+        .hero { padding: 1.5rem; border-radius: 18px; }
+        .hero:after { right: 4%; font-size: 5rem; }
+        .hero-copy { max-width: 85%; font-size: .92rem; }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -126,15 +160,20 @@ def init_session():
 init_session()
 
 # Top Header Banner
-st.markdown('<div class="event-badge">⚡ Women Tech Quest · Build Track</div>', unsafe_allow_html=True)
-st.title("Bill Decoder: Light Up Your Bill")
-st.caption("Upload a Pakistani electricity bill. Understand every rupee with grounded calculations.")
+st.markdown("""
+<section class="hero">
+    <div class="hero-eyebrow">🇵🇰 Pakistan · Electricity bill insights</div>
+    <h1>Make sense of every unit.</h1>
+    <p class="hero-copy">A clearer view of your electricity bill. Upload a bill to understand its charges, taxes, and key details—without the jargon.</p>
+    <div class="hero-note">✦ &nbsp;Private by design &nbsp;·&nbsp; Clear, grounded explanations</div>
+</section>
+""", unsafe_allow_html=True)
 
 # Sidebar
 with st.sidebar:
-    st.markdown('<div class="event-badge">Women Tech Quest</div>', unsafe_allow_html=True)
-    st.markdown("### ⚡ **Bill Decoder**")
-    st.markdown("*Upload an electricity bill. Understand every rupee.*")
+    st.markdown('<div class="event-badge">🇵🇰 &nbsp; POWER, MADE CLEAR</div>', unsafe_allow_html=True)
+    st.markdown("### ⚡ Bill Decoder")
+    st.caption("Understand the details behind your electricity bill.")
     st.divider()
 
     st.markdown("#### **Runtime Status**")
@@ -166,7 +205,9 @@ with tab_decode:
     col_input, col_display = st.columns([1, 2])
 
     with col_input:
-        st.subheader("Bill Input")
+        st.markdown('<p class="section-kicker">Start here</p>', unsafe_allow_html=True)
+        st.subheader("Bring your bill")
+        st.caption("Use a clear photo or scan. PNG and JPG images are supported.")
         uploaded_file = st.file_uploader("Upload bill image", type=["png", "jpg", "jpeg"])
 
         train_dir = Path("data/train/bills")
@@ -216,11 +257,17 @@ with tab_decode:
                         st.error(f"Decode error: {e}")
 
     with col_display:
-        st.subheader("Decoded Information")
+        st.markdown('<p class="section-kicker">Your breakdown</p>', unsafe_allow_html=True)
+        st.subheader("Bill insights")
         decoded = st.session_state.decoded_bill
 
         if not decoded:
-            st.info("Upload or select a bill and click **Decode Bill** to view extracted data.")
+            st.markdown("""
+            <div class="soft-card">
+                <strong style="color:#0b3d2e;font-size:1.04rem">Your bill, made easier to read.</strong>
+                <p style="color:#64736a;margin:.5rem 0 0;line-height:1.65">Once you add a bill, this space will show the amount due, units used, due date, and a clear charges and taxes breakdown.</p>
+            </div>
+            """, unsafe_allow_html=True)
         else:
             l1: Level1 = decoded["l1"]
             m = decoded["metrics"]
@@ -377,7 +424,7 @@ with tab_batch:
 with tab_about:
     st.subheader("ℹ️ Architecture & Compliance")
     st.markdown("""
-    **WTQ Utility Bill Decoder** is an agentic, fault-tolerant system built for the **Women Tech Quest · Build Track** challenge.
+    **Utility Bill Decoder** is an agentic, fault-tolerant tool for understanding Pakistani electricity bills.
     It reads electricity bills from **K-Electric (KE)**, **LESCO**, and **IESCO**, extracts structured data, and answers customer questions with grounded arithmetic.
     
     ### Core Principles
@@ -391,6 +438,6 @@ with tab_about:
 # Subtle Event Footer
 st.markdown("""
 <div style="text-align: center; margin-top: 50px; padding: 20px 0; border-top: 1px solid rgba(255,255,255,0.08); color: #64748B; font-size: 13px;">
-    <em>Compete. Create. Connect.</em> &nbsp;•&nbsp; <strong>Utility Bill Decoder</strong> &nbsp;•&nbsp; Women Tech Quest · Build Track
+    <strong>Utility Bill Decoder</strong> &nbsp;•&nbsp; Clear, grounded electricity bill insights
 </div>
 """, unsafe_allow_html=True)
