@@ -12,10 +12,8 @@ Reads K-Electric (KE), LESCO, and IESCO Pakistani electricity bill images, extra
 
 ## Setup
 ```bash
-## Setup
-```bash
 # Clone or navigate to the repository:
-cd wtq
+cd utility-bill-decoder
 
 # Create and activate virtual environment:
 python -m venv source/.venv
