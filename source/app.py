@@ -13,6 +13,7 @@ import io
 import json
 import os
 import sys
+import csv
 from pathlib import Path
 from PIL import Image
 import streamlit as st
@@ -29,6 +30,21 @@ from billdecoder.metrics import compute_metrics
 from billdecoder.pipeline import run_batch
 from billdecoder.qa import QAEngine, generate_fallback_answer
 from billdecoder.schemas import Level1, QAAnswerItem
+from ui.theme import get_theme_css
+from ui.layout import render_header, render_sidebar, render_steps
+from ui.components import (
+    amount_due_card,
+    charge_name,
+    due_date_status,
+    format_bill_date,
+    format_money,
+    kv_table,
+    money_breakdown_bar,
+    plain_issue_message,
+    provider_name,
+    status_pill,
+    warning_row,
+)
 
 # Page configuration
 st.set_page_config(
@@ -38,184 +54,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-theme_overrides = """
-:root {
-    color-scheme: dark;
-    --green-950: #071a13; --green-900: #d8eee0; --green-800: #a9dec0;
-    --green-700: #88c8a4; --green-100: #20372a; --gold: #e0b84f;
-    --ink: #e8efe9; --muted: #b0bdb4; --paper: #101914;
-    --surface: #18231c; --line: #36483d;
-}
-.stApp, [data-testid="stAppViewContainer"] { background: var(--paper) !important; color: var(--ink) !important; }
-[data-testid="stHeader"] { background: rgba(16,25,20,.96) !important; }
-[data-testid="stSidebar"] { background: #141f18 !important; border-right: 1px solid var(--line) !important; }
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-[data-testid="stSidebar"] label, [data-testid="stSidebar"] [role="radiogroup"] { color: var(--ink) !important; }
-[data-testid="stSidebar"] [data-testid="stAlert"] { background: #20372a !important; border: 1px solid #3c6348 !important; }
-[data-testid="stSidebar"] [data-testid="stAlert"] * { color: #c7ead2 !important; }
-[data-testid="stAppViewContainer"] [data-testid="stMarkdownContainer"] p,
-[data-testid="stAppViewContainer"] [data-testid="stText"],
-[data-testid="stAppViewContainer"] label,
-[data-testid="stAppViewContainer"] [data-testid="stCaptionContainer"] { color: var(--ink) !important; }
-[data-testid="stCaptionContainer"] { color: var(--muted) !important; }
-h1, h2, h3, h4, [data-testid="stSubheader"] { color: var(--ink) !important; }
-.hero h1 { color: #ffffff !important; }
-.hero-copy { color: #e4eee8 !important; }
-.hero-eyebrow { color: #f0cf75 !important; }
-.hero-note { color: #fff0c4 !important; }
-[data-testid="stTabs"] button[role="tab"] { color: #bdc9c0 !important; }
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: #f0c65b !important; }
-.metric-card, .soft-card, [data-testid="stMetric"], [data-testid="stExpander"],
-[data-testid="stVerticalBlockBorderWrapper"] { background: var(--surface) !important; border-color: var(--line) !important; }
-.metric-value { color: #b8e3c7 !important; }
-.metric-label, .section-kicker { color: var(--muted) !important; }
-.soft-card strong { color: #b8e3c7 !important; }
-.app-footer { color: var(--muted) !important; border-color: var(--line) !important; }
-[data-testid="stFileUploader"] section { background: var(--surface) !important; border-color: #668873 !important; }
-[data-testid="stFileUploader"] section * { color: var(--ink) !important; }
-[data-testid="stFileUploader"] button { background: #20372a !important; color: #e8efe9 !important; border: 1px solid #668873 !important; }
-[data-testid="stFileUploader"] button:hover { background: #2b4935 !important; border-color: #88c8a4 !important; }
-[data-testid="stSelectbox"] [data-baseweb="select"] > div,
-[data-testid="stSelectbox"] [role="combobox"] { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
-[data-testid="stSelectbox"] [role="combobox"] *,
-[data-testid="stSelectbox"] [data-baseweb="select"] svg { color: var(--ink) !important; fill: var(--ink) !important; }
-[data-baseweb="popover"], [data-baseweb="menu"], [role="listbox"] { background: var(--surface) !important; border-color: var(--line) !important; }
-[role="option"], [role="option"] * { color: var(--ink) !important; }
-[role="option"][aria-selected="true"] { background: #20372a !important; }
-[data-testid="stButton"] button { background: var(--surface) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
-[data-testid="stButton"] button[kind="primary"] { background: #28714e !important; color: #ffffff !important; border-color: #28714e !important; }
-[data-baseweb="input"] > div, [data-baseweb="select"] > div,
-[data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
-[data-testid="stTextArea"] textarea { background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; }
-[data-testid="stTextInput"] input::placeholder, [data-testid="stTextArea"] textarea::placeholder { color: #b0bdb4 !important; }
-[data-testid="stAlert"] { color: var(--ink) !important; }
-[data-testid="stAlert"] p { color: inherit !important; }
-[data-testid="stAlert"] [data-testid="stMarkdownContainer"] { color: inherit !important; }
-"""
-
-# Custom Styling (Pakistan-inspired emerald and warm gold)
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-
-    :root {
-        color-scheme: dark;
-        --green-950: #071a13;
-        --green-900: #d8eee0;
-        --green-800: #a9dec0;
-        --green-700: #88c8a4;
-        --green-100: #20372a;
-        --gold: #e0b84f;
-        --ink: #e8efe9;
-        --muted: #b0bdb4;
-        --paper: #101914;
-        --surface: #18231c;
-        --line: #36483d;
-    }
-
-    html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-    h1, h2, h3 { font-family: 'Manrope', sans-serif !important; color: var(--ink); letter-spacing: -0.035em; }
-    code, pre { font-family: ui-monospace, 'Cascadia Code', monospace !important; }
-    .stApp { background: var(--paper); color: var(--ink); }
-    [data-testid="stHeader"] { background: rgba(16, 25, 20, 0.96); }
-    [data-testid="stMainBlockContainer"] { max-width: 1440px; padding-top: 2rem; padding-bottom: 1.5rem; }
-    [data-testid="stSidebar"] { background: #141f18; border-right: 1px solid var(--line); }
-    [data-testid="stSidebar"] [data-testid="stSidebarContent"] { min-width: 0; padding: 1.25rem 1rem; overflow-x: hidden; }
-    [data-testid="stSidebar"] h3 { color: var(--green-900); }
-
-    .hero {
-        position: relative;
-        overflow: hidden;
-        padding: 2.25rem 2.5rem;
-        margin: 0 0 1.8rem;
-        border: 1px solid rgba(255,255,255,.12);
-        border-radius: 24px;
-        color: #fff;
-        background: radial-gradient(circle at 88% 18%, rgba(215,168,62,.23), transparent 25%),
-                    linear-gradient(120deg, #082f24 0%, #0d4935 62%, #176145 100%);
-        box-shadow: 0 18px 44px rgba(8,47,36,.14);
-    }
-    .hero:after {
-        content: ''; position: absolute; right: 7%; top: 50%; transform: translateY(-50%);
-        width: 190px; height: 190px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%;
-        background: radial-gradient(circle, rgba(215,168,62,.1), transparent 68%);
-    }
-    .hero-eyebrow { color: #e3c36f; font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-    .hero h1 { color: #fff !important; font-size: clamp(2rem, 4vw, 3.05rem); line-height: 1.12; margin: .55rem 0 .65rem; }
-    .hero a, .hero [data-testid="stHeaderActionElements"] { display: none !important; }
-    .hero-copy { max-width: 720px; color: #d5e5dc; font-size: 1.03rem; line-height: 1.65; margin: 0; }
-    .hero-note { display: inline-flex; gap: .45rem; align-items: center; margin-top: 1.2rem; color: #f5e8bd; font-size: .82rem; font-weight: 600; }
-
-    .workflow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: -.55rem 0 1.35rem; }
-    .workflow-step { display: flex; align-items: center; gap: .75rem; min-width: 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-    .workflow-number { display: grid; place-items: center; flex: 0 0 2rem; height: 2rem; border-radius: 10px; color: #c7ead2; background: #20372a; font-size: .75rem; font-weight: 800; }
-    .workflow-step strong { display: block; color: var(--ink); font-size: .84rem; }
-    .workflow-step small { display: block; color: var(--muted); font-size: .72rem; margin-top: .1rem; }
-
-    .metric-card {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-top: 3px solid var(--gold);
-        border-radius: 16px;
-        padding: 1.1rem .85rem;
-        text-align: left;
-        box-shadow: 0 5px 18px rgba(23,54,39,.045);
-        margin: .25rem 0 .8rem;
-        min-height: 105px;
-        transition: transform .18s ease, box-shadow .18s ease;
-    }
-    .metric-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(23,54,39,.09);
-    }
-    .metric-value {
-        font-size: clamp(1.05rem, 1.5vw, 1.5rem);
-        font-weight: 700;
-        color: var(--green-900);
-        font-family: 'Manrope', sans-serif;
-        overflow-wrap: anywhere;
-    }
-    .metric-label {
-        font-size: .7rem;
-        color: var(--muted);
-        margin-top: .45rem;
-        text-transform: uppercase;
-        letter-spacing: .09em;
-        font-weight: 700;
-    }
-
-    .event-badge {
-        display: inline-flex; align-items: center; gap: .4rem;
-        background: var(--green-100); color: var(--green-800);
-        border: 1px solid var(--line); padding: .38rem .72rem;
-        border-radius: 999px; font-size: .72rem; font-weight: 700;
-        letter-spacing: .04em; margin-bottom: .65rem;
-    }
-    [data-testid="stTabs"] [role="tablist"] { gap: .45rem; border-bottom: 1px solid var(--line); }
-    [data-testid="stTabs"] button[role="tab"] { color: var(--muted); font-weight: 700; padding: .75rem 1rem; }
-    [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--green-800); border-bottom-color: var(--green-700); }
-    [data-testid="stFileUploader"] section { background: var(--surface); border: 1px dashed #9ab6a2; border-radius: 16px; }
-    [data-testid="stFileUploader"] section:hover { border-color: var(--green-700); background: #1d2b22; }
-    .stButton > button { border-radius: 11px; font-weight: 700; transition: transform .15s ease, box-shadow .15s ease; }
-    .stButton > button[kind="primary"] { background: var(--green-800); border-color: var(--green-800); }
-    .stButton > button[kind="primary"]:hover { background: var(--green-900); border-color: var(--green-900); box-shadow: 0 5px 14px rgba(11,61,46,.2); transform: translateY(-1px); }
-    [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; border-color: var(--line); background: var(--surface); }
-    [data-testid="stExpander"] { border-color: var(--line); border-radius: 12px; }
-    [data-testid="stMetric"] { background: var(--surface); padding: 1rem; border: 1px solid var(--line); border-radius: 14px; }
-    .section-kicker { color: var(--green-700); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; margin-bottom: -.3rem; }
-    .soft-card { background: var(--surface); padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 5px 18px rgba(23,54,39,.04); }
-    @media (max-width: 700px) {
-        [data-testid="stMainBlockContainer"] { padding: 1rem .9rem; }
-        .hero { padding: 1.5rem; border-radius: 18px; }
-        .hero:after { right: 2%; width: 105px; height: 105px; }
-        .hero-copy { max-width: 85%; font-size: .92rem; }
-        .workflow { grid-template-columns: 1fr; gap: .5rem; }
-    }
-</style>
-""", unsafe_allow_html=True)
-st.markdown(f"<style>{theme_overrides}</style>", unsafe_allow_html=True)
+st.markdown(get_theme_css(), unsafe_allow_html=True)
 
 
 def init_session():
@@ -225,254 +64,328 @@ def init_session():
         st.session_state.bill_image_bytes = None
     if "bill_name" not in st.session_state:
         st.session_state.bill_name = ""
+    if "user_question" not in st.session_state:
+        st.session_state.user_question = ""
+    if "question_answer" not in st.session_state:
+        st.session_state.question_answer = None
+    if "answered_question" not in st.session_state:
+        st.session_state.answered_question = ""
 
 
 init_session()
 
-# Top Header Banner
-st.markdown("""
-<section class="hero">
-    <div class="hero-eyebrow">🇵🇰 Pakistan · Electricity bill insights</div>
-    <h1>Make sense of every unit.</h1>
-    <p class="hero-copy">A clearer view of your electricity bill. Upload a bill to understand its charges, taxes, and key details—without the jargon.</p>
-    <div class="hero-note">✦ &nbsp;Private by design &nbsp;·&nbsp; Clear, grounded explanations</div>
-</section>
-""", unsafe_allow_html=True)
-
-st.markdown("""
-<div class="workflow" aria-label="How to use the bill decoder">
-    <div class="workflow-step"><span class="workflow-number">01</span><div><strong>Add your bill</strong><small>Upload a clear photo or scan</small></div></div>
-    <div class="workflow-step"><span class="workflow-number">02</span><div><strong>Review the breakdown</strong><small>See charges, taxes, and due date</small></div></div>
-    <div class="workflow-step"><span class="workflow-number">03</span><div><strong>Ask a question</strong><small>Get a clear, grounded answer</small></div></div>
-</div>
-""", unsafe_allow_html=True)
-
-# Sidebar
-with st.sidebar:
-    st.markdown('<div class="event-badge">🇵🇰 &nbsp; POWER, MADE CLEAR</div>', unsafe_allow_html=True)
-    st.markdown("### Bill Decoder")
-    st.caption("Understand the details behind your electricity bill.")
-    st.divider()
-
-    st.markdown("#### **Runtime Status**")
-    try:
-        cfg = get_settings()
-        st.success(f"**Model:** `{cfg.model_name}`")
-        st.caption(f"Fallback: `{cfg.fallback_model_name}`")
-        st.caption(f"Key: `{cfg.api_key_masked}`")
-    except Exception as e:
-        st.error(f"Config check: {e}")
-
-    st.divider()
-    st.markdown("#### 🔒 **Privacy Guarantee**")
-    st.caption("Personal identifiers (CNIC, names, addresses, account & meter numbers) are strictly excluded from all outputs.")
+render_header()
+render_sidebar()
 
 # Tabs
+TAB_DECODE_LABEL = "Decode Bill"
+TAB_ASK_LABEL = "Ask Questions"
+STATUS_REVIEW = "Needs review"
+STATUS_EXTRACTED = "Extracted"
+LEVEL1_CSV = "level1.csv"
+LEVEL2_CSV = "level2.csv"
+
+
+def go_to_decode_tab() -> None:
+    st.session_state["main_tabs"] = TAB_DECODE_LABEL
+
+
+def ask_suggested_question(question: str) -> None:
+    st.session_state["user_question"] = question
+    st.session_state["question_answer"] = None
+    st.session_state["answered_question"] = ""
+    st.session_state["main_tabs"] = TAB_ASK_LABEL
+
+
 tab_decode, tab_ask, tab_batch, tab_about = st.tabs([
-    "🔍 Decode Bill",
-    "💬 Ask Questions",
-    "📦 Batch Processing",
-    "ℹ️ Architecture & About",
-])
+    TAB_DECODE_LABEL,
+    TAB_ASK_LABEL,
+    "Batch",
+    "About",
+], key="main_tabs", on_change="rerun", default=TAB_DECODE_LABEL)
 
 
 # ---------------------------------------------------------------------------
 # TAB 1: DECODE
 # ---------------------------------------------------------------------------
 with tab_decode:
-    col_input, col_display = st.columns([1, 2])
+    decoded = st.session_state.decoded_bill
 
-    with col_input:
-        st.markdown('<p class="section-kicker">Start here</p>', unsafe_allow_html=True)
-        st.subheader("Bring your bill")
-        st.caption("Use a clear photo or scan. PNG and JPG images are supported.")
-        uploaded_file = st.file_uploader("Upload bill image", type=["png", "jpg", "jpeg"])
-
-        train_dir = Path("data/train/bills")
-        sample_options = ["None"]
-        if train_dir.exists():
-            sample_options += [f.name for f in train_dir.iterdir() if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg")]
-
-        selected_sample = st.selectbox("Or choose a sample bill:", sample_options)
-
-        active_image_bytes = None
-        active_bill_name = ""
-
-        if uploaded_file:
-            active_image_bytes = uploaded_file.read()
-            active_bill_name = Path(uploaded_file.name).stem
-        elif selected_sample != "None":
-            sample_path = train_dir / selected_sample
-            active_image_bytes = sample_path.read_bytes()
-            active_bill_name = sample_path.stem
-
-        if active_image_bytes:
-            st.image(active_image_bytes, caption=f"Selected: {active_bill_name}", use_container_width=True)
-            decode_btn = st.button("Decode Bill", type="primary", use_container_width=True)
-            if decode_btn:
-                with st.spinner("Preprocessing & analyzing bill..."):
-                    try:
-                        # Write to temp file for processing
-                        tmp_img = Path("runs/temp_bill.png")
-                        tmp_img.parent.mkdir(parents=True, exist_ok=True)
-                        tmp_img.write_bytes(active_image_bytes)
-
-                        l1_res, issues, repaired = extract_level1(tmp_img, bill_id=active_bill_name)
-                        facts_res = extract_facts(tmp_img, bill_id=active_bill_name)
-                        metrics_res = compute_metrics(l1_res, facts_res)
-
-                        st.session_state.decoded_bill = {
-                            "l1": l1_res,
-                            "facts": facts_res,
-                            "metrics": metrics_res,
-                            "issues": issues,
-                            "repaired": repaired,
-                        }
-                        st.session_state.bill_name = active_bill_name
-                        st.session_state.bill_image_bytes = active_image_bytes
-                        st.success("✅ Bill decoded successfully!")
-                    except Exception as e:
-                        st.error(f"Decode error: {e}")
-
-    with col_display:
-        st.markdown('<p class="section-kicker">Your breakdown</p>', unsafe_allow_html=True)
-        st.subheader("Bill insights")
-        decoded = st.session_state.decoded_bill
-
-        if not decoded:
-            st.markdown("""
-            <div class="soft-card">
-                <strong style="color:#0b3d2e;font-size:1.04rem">Your bill, made easier to read.</strong>
-                <p style="color:#64736a;margin:.5rem 0 0;line-height:1.65">Once you add a bill, this space will show the amount due, units used, due date, and a clear charges and taxes breakdown.</p>
-            </div>
-            """, unsafe_allow_html=True)
-        else:
-            l1: Level1 = decoded["l1"]
-            m = decoded["metrics"]
-
-            # Stage mark indicators
-            st.markdown(
-                f"✅ **Level 1 Extracted** · {'🔧 Repaired' if decoded['repaired'] else '✔ Single pass'} · "
-                f"Issues: `{len(decoded['issues'])}` · Provider: **{l1.provider or 'Unknown'}**"
+    if not decoded:
+        left, center, right = st.columns([1, 4, 1])
+        with center:
+            st.markdown("## Add your electricity bill")
+            st.write("Drop a clear bill photo below or browse to choose an image. We'll organize the important details for you.")
+            uploaded_file = st.file_uploader(
+                "Drop your bill photo here or browse",
+                type=["png", "jpg", "jpeg"],
+                help="PNG or JPG, up to 200MB.",
             )
 
-            # KPI Grid
-            k1, k2, k3, k4 = st.columns(4)
-            with k1:
-                st.markdown(f"""
-                <div class="metric-card">
-                    <div class="metric-value">PKR {l1.current_bill:,.2f}</div>
-                    <div class="metric-label">Current Bill</div>
-                </div>
-                """ if l1.current_bill else "<div class='metric-card'><div class='metric-value'>-</div><div class='metric-label'>Current Bill</div></div>", unsafe_allow_html=True)
-            with k2:
-                st.markdown(f"""
-                <div class="metric-card">
-                    <div class="metric-value">{l1.units_consumed:g}</div>
-                    <div class="metric-label">Units Billed</div>
-                </div>
-                """ if l1.units_consumed else "<div class='metric-card'><div class='metric-value'>-</div><div class='metric-label'>Units Billed</div></div>", unsafe_allow_html=True)
-            with k3:
-                st.markdown(f"""
-                <div class="metric-card">
-                    <div class="metric-value">PKR {l1.payable_within_due_date:,.0f}</div>
-                    <div class="metric-label">Payable by Due Date</div>
-                </div>
-                """ if l1.payable_within_due_date else "<div class='metric-card'><div class='metric-value'>-</div><div class='metric-label'>Payable on time</div></div>", unsafe_allow_html=True)
-            with k4:
-                st.markdown(f"""
-                <div class="metric-card">
-                    <div class="metric-value">{l1.due_date or 'N/A'}</div>
-                    <div class="metric-label">Due Date</div>
-                </div>
-                """, unsafe_allow_html=True)
+            repo_root = Path(__file__).resolve().parent.parent
+            sample_dir = repo_root / "train" / "bills"
+            if not sample_dir.exists():
+                sample_dir = repo_root / "data" / "train" / "bills"
+            sample_paths = sorted(
+                path for path in sample_dir.iterdir()
+                if sample_dir.exists() and path.is_file() and path.suffix.lower() in (".png", ".jpg", ".jpeg")
+            ) if sample_dir.exists() else []
 
-            # Charges & Taxes breakdown
-            c_col, t_col = st.columns(2)
-            with c_col:
-                st.markdown("#### Electricity Charges")
-                if l1.charges:
-                    for ch in l1.charges:
-                        st.markdown(f"- **{ch.type}**: PKR {ch.amount:,.2f}")
-                    st.markdown(f"**Total Charges:** PKR {l1.total_charges or 0:,.2f}")
+            selected_sample = None
+            if sample_paths:
+                st.markdown("### No bill handy? Try a sample")
+
+                def sample_label(path: Path) -> str:
+                    stem = path.stem
+                    if stem.startswith("KESC"):
+                        provider = "K-Electric"
+                    elif stem.startswith("LESCO"):
+                        provider = "LESCO"
+                    elif stem.startswith("IESCO"):
+                        provider = "IESCO"
+                    else:
+                        provider = "Sample"
+                    return f"{provider} · {stem}"
+
+                selected_sample = st.radio(
+                    "Sample bills",
+                    options=[None, *sample_paths],
+                    format_func=lambda path: "Choose a sample" if path is None else sample_label(path),
+                    horizontal=True,
+                    label_visibility="collapsed",
+                )
+
+            st.caption("Privacy first: personal identifiers are excluded from the extracted results.")
+
+            active_image_bytes = None
+            active_bill_name = ""
+            if uploaded_file:
+                active_image_bytes = uploaded_file.read()
+                active_bill_name = Path(uploaded_file.name).stem
+            elif selected_sample is not None:
+                active_image_bytes = selected_sample.read_bytes()
+                active_bill_name = selected_sample.stem
+
+            if active_image_bytes:
+                st.image(active_image_bytes, caption=f"Selected bill: {active_bill_name}", use_container_width=True)
+                decode_btn = st.button("Decode Bill", type="primary", use_container_width=True)
+                if decode_btn:
+                    with st.spinner("Reading your bill and checking the numbers..."):
+                        try:
+                            # Write to temp file for processing
+                            tmp_img = Path("runs/temp_bill.png")
+                            tmp_img.parent.mkdir(parents=True, exist_ok=True)
+                            tmp_img.write_bytes(active_image_bytes)
+
+                            l1_res, issues, repaired = extract_level1(tmp_img, bill_id=active_bill_name)
+                            facts_res = extract_facts(tmp_img, bill_id=active_bill_name)
+                            metrics_res = compute_metrics(l1_res, facts_res)
+
+                            st.session_state.decoded_bill = {
+                                "l1": l1_res,
+                                "facts": facts_res,
+                                "metrics": metrics_res,
+                                "issues": issues,
+                                "repaired": repaired,
+                            }
+                            st.session_state.bill_name = active_bill_name
+                            st.session_state.bill_image_bytes = active_image_bytes
+                            st.session_state.question_answer = None
+                            st.session_state.answered_question = ""
+                            st.success("Bill decoded successfully.")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"We couldn't read this bill. Please try a clearer image. Details: {e}")
+
+            render_steps()
+    else:
+        l1: Level1 = decoded["l1"]
+        left, right = st.columns([1, 1.85], gap="large")
+
+        with left:
+            with st.container(border=True, key="bill-preview"):
+                st.image(
+                    st.session_state.bill_image_bytes,
+                    caption=f"Bill preview · {st.session_state.bill_name}",
+                    use_container_width=True,
+                )
+                if st.button("Replace bill", use_container_width=True):
+                    st.session_state.decoded_bill = None
+                    st.session_state.bill_image_bytes = None
+                    st.session_state.bill_name = ""
+                    st.session_state.question_answer = None
+                    st.session_state.answered_question = ""
+                    st.rerun()
+
+        with right:
+            bill_month = format_bill_date(l1.bill_month)
+            provider = provider_name(l1.provider)
+            issues = decoded.get("issues", [])
+            pill = status_pill(STATUS_REVIEW, "warn", "!") if issues else status_pill(STATUS_EXTRACTED, "ok", "✓")
+            st.markdown(
+                f'<div class="summary-row"><span class="summary-provider">{provider}</span>'
+                f'<span class="summary-month">{bill_month}</span>{pill}</div>',
+                unsafe_allow_html=True,
+            )
+            with st.expander("What was checked?", expanded=False):
+                st.caption(f"Extraction pass: {'Targeted recheck' if decoded.get('repaired') else 'Standard review'} · {len(issues)} item(s) flagged for review.")
+
+            amount_due = l1.payable_within_due_date if l1.payable_within_due_date is not None else l1.current_bill
+            due_label, due_tone, due_icon = due_date_status(l1.due_date)
+            current_bill_label = None
+            if (
+                l1.current_bill is not None
+                and amount_due is not None
+                and abs(l1.current_bill - amount_due) > 0.01
+            ):
+                current_bill_label = format_money(l1.current_bill)
+            due_card = amount_due_card(
+                format_money(amount_due),
+                f"{l1.units_consumed:g} kWh" if l1.units_consumed is not None else "Units not shown",
+                format_bill_date(l1.due_date),
+                due_label,
+                due_tone,
+                due_icon,
+                current_bill_label,
+            )
+            st.markdown(due_card, unsafe_allow_html=True)
+
+            st.markdown("### Where your money goes")
+            energy_total = sum(item.amount for item in l1.charges if item.type == "energy")
+            other_charges = sum(item.amount for item in l1.charges if item.type != "energy")
+            tax_total = l1.total_taxes if l1.total_taxes is not None else sum(item.amount for item in l1.taxes)
+            st.markdown(money_breakdown_bar(energy_total, tax_total, other_charges), unsafe_allow_html=True)
+
+            charge_rows = [
+                (charge_name(item.type), format_money(item.amount), item.type)
+                for item in l1.charges
+            ]
+            tax_rows = [
+                (charge_name(item.type), format_money(item.amount), item.type)
+                for item in l1.taxes
+            ]
+            charge_total = format_money(l1.total_charges)
+            tax_total_label = format_money(l1.total_taxes)
+            charge_col, tax_col = st.columns(2, gap="medium")
+            with charge_col:
+                st.markdown("### Electricity charges")
+                if charge_rows:
+                    st.markdown(kv_table(charge_rows, ("Total charges", charge_total)), unsafe_allow_html=True)
                 else:
-                    st.caption("No charges line items found.")
-
-            with t_col:
-                st.markdown("#### 🏛️ Taxes & Government Duties")
-                if l1.taxes:
-                    for tx in l1.taxes:
-                        st.markdown(f"- **{tx.type}**: PKR {tx.amount:,.2f}")
-                    st.markdown(f"**Total Taxes:** PKR {l1.total_taxes or 0:,.2f}")
+                    st.caption("No itemized electricity charges were found.")
+            with tax_col:
+                st.markdown("### Taxes & duties")
+                if tax_rows:
+                    st.markdown(kv_table(tax_rows, ("Total taxes", tax_total_label)), unsafe_allow_html=True)
                 else:
-                    st.caption(f"Total taxes printed: PKR {l1.total_taxes or 0:,.2f}")
+                    st.markdown(kv_table([], ("Total taxes", tax_total_label)), unsafe_allow_html=True)
 
-            # Raw JSON Expander
-            with st.expander("📄 View & Copy Structured JSON (Level 1)", expanded=False):
-                json_str = format_level1_json(l1)
-                st.code(json_str, language="json")
+            if issues:
+                st.markdown("### Things to double-check")
+                issue_markup = "".join(warning_row(plain_issue_message(issue)) for issue in issues)
+                st.markdown(f'<div class="detail-card">{issue_markup}</div>', unsafe_allow_html=True)
+
+            st.markdown("### Questions you can ask")
+            suggested_cols = st.columns(2)
+            suggested_questions = ["Why is my bill high?", "What taxes am I paying?"]
+            for index, question in enumerate(suggested_questions):
+                suggested_cols[index].button(
+                    question,
+                    key=f"decode_suggestion_{index}",
+                    use_container_width=True,
+                    on_click=ask_suggested_question,
+                    args=(question,),
+                )
+
+            with st.expander("View structured bill data", expanded=False):
+                st.code(format_level1_json(l1), language="json")
 
 
 # ---------------------------------------------------------------------------
 # TAB 2: ASK QUESTIONS
 # ---------------------------------------------------------------------------
 with tab_ask:
-    st.subheader("💬 Ask Your Bill")
+    st.subheader("Ask questions about your bill")
     decoded = st.session_state.decoded_bill
 
     if not decoded:
-        st.warning("Please decode a bill in the **Decode** tab first.")
+        st.markdown(
+            '<div class="detail-card"><strong>Add a bill to get started</strong>'
+            '<p class="muted-copy">Your answers will be grounded in the bill you upload or select.</p></div>',
+            unsafe_allow_html=True,
+        )
+        st.button("Go to Decode Bill", type="primary", on_click=go_to_decode_tab)
     else:
         l1: Level1 = decoded["l1"]
         m = decoded["metrics"]
         facts = decoded["facts"]
 
-        st.markdown("Quick questions:")
+        st.caption("Based on the bill you uploaded. Choose a suggestion or write your own question.")
         quick_qs = [
             "How much of my bill is taxes?",
             "What is my average cost per unit?",
             "How much extra will I pay if I miss the due date?",
             "What was my highest-usage month?",
         ]
-        chosen_q = None
         cols = st.columns(len(quick_qs))
         for idx, qq in enumerate(quick_qs):
             if cols[idx].button(qq, use_container_width=True):
-                chosen_q = qq
+                st.session_state.user_question = qq
+                st.session_state.question_answer = None
+                st.session_state.answered_question = ""
 
-        user_query = st.text_input("Or enter your question:", value=chosen_q or "")
-        if st.button("Answer Question", type="primary") and user_query:
-            with st.spinner("Finding answer from bill data..."):
-                try:
-                    qa_engine = QAEngine()
-                    ans_list = qa_engine.answer_questions(
-                        questions=[{"question_id": "Q_USER", "question": user_query}],
-                        level1=l1,
-                        facts=facts,
-                        metrics=m,
-                    )
-                    ans_text = ans_list[0].answer if ans_list else "Unable to generate an answer."
-                    st.markdown("### Answer")
-                    st.info(ans_text)
-                except Exception as ex:
-                    # Fallback answer
-                    fb = generate_fallback_answer("Q_USER", user_query, l1, m)
-                    st.info(fb)
+        user_query = st.text_input(
+            "Or enter your question:",
+            key="user_question",
+            placeholder="For example: How much of my bill is taxes?",
+        )
+        if st.button("Get answer", type="primary"):
+            if not user_query.strip():
+                st.warning("Enter a question or choose one of the suggestions above.")
+            else:
+                with st.spinner("Finding an answer from your bill..."):
+                    try:
+                        qa_engine = QAEngine()
+                        ans_list = qa_engine.answer_questions(
+                            questions=[{"question_id": "Q_USER", "question": user_query.strip()}],
+                            level1=l1,
+                            facts=facts,
+                            metrics=m,
+                        )
+                        st.session_state.question_answer = (
+                            ans_list[0].answer if ans_list else "Unable to generate an answer."
+                        )
+                    except Exception:
+                        st.session_state.question_answer = generate_fallback_answer(
+                            "Q_USER", user_query.strip(), l1, m
+                        )
+                    st.session_state.answered_question = user_query.strip()
+
+        if st.session_state.question_answer:
+            with st.chat_message("assistant"):
+                st.markdown(f"**{st.session_state.answered_question}**")
+                st.markdown(st.session_state.question_answer)
+                st.caption("Based on your uploaded bill")
 
 
 # ---------------------------------------------------------------------------
 # TAB 3: BATCH PROCESSING
 # ---------------------------------------------------------------------------
 with tab_batch:
-    st.subheader("📦 Batch Processing")
-    st.markdown("Process entire directories of bills and generate graded CSV submissions.")
+    st.subheader("Process a folder of bills")
+    st.markdown("Run the same bill-reading workflow across a directory and download the generated CSV files.")
 
-    b_bills = st.text_input("Bills Directory:", value="data/train/bills")
-    b_l1 = st.text_input("Level 1 Template:", value="data/dev/csv/level1.csv")
-    b_l2 = st.text_input("Level 2 Template:", value="data/dev/csv/level2.csv")
-    b_out = st.text_input("Output Directory:", value="output")
+    with st.container(border=True):
+        st.markdown("#### Batch inputs")
+        st.caption("Choose the directory and templates already available in your project.")
+        repo_root = Path(__file__).resolve().parent.parent
+        b_bills = st.text_input("Bills directory", value=str(repo_root / "train" / "bills"))
+        b_l1 = st.text_input("Level 1 template", value=str(repo_root / "test" / "csv" / LEVEL1_CSV))
+        b_l2 = st.text_input("Level 2 template", value=str(repo_root / "test" / "csv" / LEVEL2_CSV))
+        b_out = st.text_input("Output folder", value=str(repo_root / "output"))
 
-    if st.button("▶️ Run Batch", type="primary"):
+    report = None
+    if st.button("Run batch", type="primary"):
         prog_bar = st.progress(0, text="Starting batch...")
         status_box = st.empty()
 
@@ -491,31 +404,93 @@ with tab_batch:
                 on_event=on_event,
             )
             prog_bar.progress(100, text="Batch Complete!")
-            st.success(f"Batch completed! Processed {report.total_bills} bills in {report.total_duration_seconds:.1f}s.")
+            st.success(f"Batch complete — {report.total_bills} bills processed in {report.total_duration_seconds:.1f}s.")
         except Exception as e:
-            st.error(f"Batch failed: {e}")
+            st.error(f"Batch couldn't be completed. Check the selected folders and try again. Details: {e}")
+
+    if report is not None:
+        summary_cols = st.columns(3)
+        summary_cols[0].metric("Bills processed", report.total_bills)
+        summary_cols[1].metric("Completed", report.successful_bills)
+        needs_attention = sum(
+            bool(item.get("error") or item.get("issues"))
+            for item in report.bill_reports
+        )
+        summary_cols[2].metric("Needs review", needs_attention)
+
+        level1_path = Path(b_out) / LEVEL1_CSV
+        table_rows = []
+        report_by_id = {item.get("bill_id"): item for item in report.bill_reports}
+        if level1_path.exists():
+            with level1_path.open("r", encoding="utf-8-sig", newline="") as csv_file:
+                for row in csv.DictReader(csv_file):
+                    try:
+                        bill_data = json.loads(row.get("json", "{}"))
+                    except (TypeError, json.JSONDecodeError):
+                        bill_data = {}
+                    bill_id = row.get("bill_id", "")
+                    bill_report = report_by_id.get(bill_id, {})
+                    has_issues = bool(bill_report.get("issues")) or bool(bill_report.get("error"))
+                    amount_due_value = bill_data.get("payable_within_due_date")
+                    if amount_due_value is None:
+                        amount_due_value = bill_data.get("current_bill")
+                    table_rows.append({
+                        "Bill": bill_id,
+                        "Provider": provider_name(bill_data.get("provider")),
+                        "Amount due": format_money(amount_due_value),
+                        "Due date": format_bill_date(bill_data.get("due_date")),
+                        "Status": STATUS_REVIEW if has_issues else STATUS_EXTRACTED,
+                    })
+
+        if table_rows:
+            st.markdown("### Bill results")
+            st.dataframe(table_rows, hide_index=True, use_container_width=True)
+
+        download_cols = st.columns(2)
+        for col, filename, label in (
+            (download_cols[0], LEVEL1_CSV, "Download bill details"),
+            (download_cols[1], LEVEL2_CSV, "Download answers"),
+        ):
+            file_path = Path(b_out) / filename
+            if file_path.is_file():
+                col.download_button(
+                    label,
+                    data=file_path.read_bytes(),
+                    file_name=filename,
+                    mime="text/csv",
+                    use_container_width=True,
+                )
 
 
 # ---------------------------------------------------------------------------
 # TAB 4: ABOUT
 # ---------------------------------------------------------------------------
 with tab_about:
-    st.subheader("ℹ️ Architecture & Compliance")
+    st.subheader("About Bill Decoder")
     st.markdown("""
-    **Utility Bill Decoder** is an agentic, fault-tolerant tool for understanding Pakistani electricity bills.
-    It reads electricity bills from **K-Electric (KE)**, **LESCO**, and **IESCO**, extracts structured data, and answers customer questions with grounded arithmetic.
-    
-    ### Core Principles
-    - **Multimodal Reading with Google Gemini Flash-Lite:** `gemini-3.5-flash-lite` (primary) and `gemini-3.1-flash-lite` (fallback).
-    - **Zero Prohibited Services:** No Azure Prebuilt Invoice, AWS Textract, or Mindee.
-    - **AST-Sandboxed Calculations:** Arithmetic is executed through a restricted Python AST evaluator (`safecalc.py`).
-    - **PII Scrubbed:** Automated masking of CNIC, phone numbers, and long numeric runs.
-    - **Strict Submission Formats:** Generated outputs match official templates with double-quoted RFC 4180 CSV compliance.
+    Bill Decoder turns a photo of a Pakistani electricity bill into a clearer summary of charges, taxes, units, and due dates. You can ask questions using the extracted bill details. Personal identifiers are masked from outputs.
     """)
+    with st.expander("How bill reading works", expanded=False):
+        st.markdown("""
+        <div class="architecture-flow" aria-label="Bill image to grounded bill summary">
+            <span>Bill photo</span><b>→</b><span>Prepare image</span><b>→</b>
+            <span>Read details</span><b>→</b><span>Check totals</span><b>→</b><span>Explain clearly</span>
+        </div>
+        """, unsafe_allow_html=True)
+        st.markdown("""
+        1. **Prepare the image** so printed details are easier to inspect.
+        2. **Read and validate bill fields** with a multimodal model and structured checks.
+        3. **Calculate summaries in code** and verify answers against extracted values.
+        """)
+    with st.expander("Privacy and safeguards", expanded=False):
+        st.markdown("""
+        Personal identifiers such as CNIC, phone numbers, names, addresses, and account or meter numbers are excluded from outputs. Arithmetic is evaluated in a restricted expression sandbox, and unclear bill values are not intentionally guessed.
+        """)
+    with st.expander("Technical details", expanded=False):
+        st.markdown("""
+        - Providers: K-Electric, LESCO, and IESCO.
+        - Model provider: Google Gemini Flash-Lite, with the configured fallback model.
+        - Outputs: structured bill details and grounded plain-language answers.
+        - Submission files: RFC 4180 CSV format.
+        """)
 
-# Subtle Event Footer
-st.markdown("""
-<div class="app-footer" style="text-align: center; margin-top: 50px; padding: 20px 0; border-top: 1px solid; font-size: 13px;">
-    <strong>Utility Bill Decoder</strong> &nbsp;•&nbsp; Clear, grounded electricity bill insights
-</div>
-""", unsafe_allow_html=True)
