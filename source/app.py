@@ -114,13 +114,40 @@ with tab_decode:
     if not decoded:
         left, center, right = st.columns([1, 4, 1])
         with center:
-            st.markdown("## Add your electricity bill")
-            st.write("Drop a clear bill photo below or browse to choose an image. We'll organize the important details for you.")
-            uploaded_file = st.file_uploader(
-                "Drop your bill photo here or browse",
-                type=["png", "jpg", "jpeg"],
-                help="PNG or JPG, up to 200MB.",
-            )
+            st.markdown("""
+            <section class="welcome-panel">
+                <div class="welcome-copy">
+                    <span class="welcome-kicker">A clearer way to understand your bill</span>
+                    <h1>Your electricity bill, made simple.</h1>
+                    <p>See what you owe, where your money goes, and what the numbers mean — all from one clear photo.</p>
+                    <div class="provider-chips" aria-label="Supported providers">
+                        <span>IESCO</span><span>LESCO</span><span>K-Electric</span>
+                    </div>
+                </div>
+                <div class="bill-illustration" aria-hidden="true">
+                    <div class="bill-illustration-top"><span></span><span></span><span></span></div>
+                    <div class="bill-illustration-title">MONTHLY BILL</div>
+                    <div class="bill-illustration-total">PKR <b>—</b></div>
+                    <div class="bill-illustration-lines"><i></i><i></i><i></i></div>
+                    <div class="bill-illustration-stamp">CLEAR<br>AT A GLANCE</div>
+                </div>
+            </section>
+            <div class="benefit-grid">
+                <div class="benefit-card"><span class="benefit-icon">01</span><div><strong>Know what is due</strong><small>Amount, units and due date together</small></div></div>
+                <div class="benefit-card"><span class="benefit-icon">02</span><div><strong>Understand each charge</strong><small>Taxes and adjustments in plain words</small></div></div>
+                <div class="benefit-card"><span class="benefit-icon">03</span><div><strong>Ask with confidence</strong><small>Answers grounded in your bill</small></div></div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            st.markdown('<div class="section-divider"><span>START WITH A BILL</span></div>', unsafe_allow_html=True)
+            with st.container(border=True, key="upload-section"):
+                st.markdown("### Upload a photo or scan")
+                st.caption("A straight, well-lit image works best. Your personal identifiers are excluded from results.")
+                uploaded_file = st.file_uploader(
+                    "Drop your bill photo here or browse",
+                    type=["png", "jpg", "jpeg"],
+                    help="PNG or JPG, up to 200MB.",
+                )
 
             repo_root = Path(__file__).resolve().parent.parent
             sample_dir = repo_root / "train" / "bills"
@@ -133,7 +160,9 @@ with tab_decode:
 
             selected_sample = None
             if sample_paths:
-                st.markdown("### No bill handy? Try a sample")
+                st.markdown('<div class="section-divider"><span>OR EXPLORE A SAMPLE</span></div>', unsafe_allow_html=True)
+                st.markdown("### No bill handy? Take a look around")
+                st.caption("Choose a demo bill to see how the breakdown works.")
 
                 def sample_label(path: Path) -> str:
                     stem = path.stem
@@ -154,8 +183,6 @@ with tab_decode:
                     horizontal=True,
                     label_visibility="collapsed",
                 )
-
-            st.caption("Privacy first: personal identifiers are excluded from the extracted results.")
 
             active_image_bytes = None
             active_bill_name = ""
@@ -197,6 +224,7 @@ with tab_decode:
                         except Exception as e:
                             st.error(f"We couldn't read this bill. Please try a clearer image. Details: {e}")
 
+            st.markdown('<div class="section-divider"><span>THREE SIMPLE STEPS</span></div>', unsafe_allow_html=True)
             render_steps()
     else:
         l1: Level1 = decoded["l1"]
